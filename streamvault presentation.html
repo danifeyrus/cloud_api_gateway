@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="slides-format" content="viewport" />
+  <title>StreamVault – API Gateway Project</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg: #0c1020;
+      --color-bg-deep: #050814;
+      --color-surface: #141b31;
+      --color-text: #eef2ff;
+      --color-text-secondary: #dbe4ff;
+      --color-text-muted: #94a3b8;
+      --color-accent-1: #38bdf8;
+      --color-accent-2: #22c55e;
+      --color-accent-3: #f59e0b;
+      --color-glass-bg: rgba(255,255,255,0.06);
+      --color-glass-border: rgba(255,255,255,0.10);
+      --color-vignette: rgba(0,0,0,0.45);
+      --font-display: 'Playfair Display', serif;
+      --font-body: 'Inter', sans-serif;
+    }
+  </style>
+  <style>
+    :root { --color-bg: #0c1020; --color-text: #eef2ff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--color-bg); overflow: hidden; }
+    body { font-family: 'Inter', sans-serif; color: var(--color-text); width: 100vw; height: 100vh; }
+    .deck { width: 100vw; height: 100vh; position: relative; }
+    .slide {
+      position: absolute; inset: 0; opacity: 0; transform: scale(.975); pointer-events: none;
+      transition: opacity .65s ease, transform .65s ease; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at top left, rgba(56,189,248,.08), transparent 28%),
+                  radial-gradient(circle at bottom right, rgba(34,197,94,.07), transparent 24%),
+                  linear-gradient(135deg, #0c1020 0%, #0f172a 55%, #060913 100%);
+    }
+    .slide.active { opacity: 1; transform: scale(1); pointer-events: all; }
+    .slide::before {
+      content: ''; position: absolute; inset: 0; opacity: .04; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='white' stroke-width='1'%3E%3Cpath d='M0 20h160M0 80h160M0 140h160M20 0v160M80 0v160M140 0v160'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+    .gradient-mesh { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+    .blob { position: absolute; border-radius: 999px; filter: blur(72px); animation: drift 16s ease-in-out infinite; }
+    .blob:nth-child(2){ animation-duration: 20s; animation-direction: reverse; }
+    .blob:nth-child(3){ animation-duration: 24s; }
+    @keyframes drift { 0%,100%{ transform: translate(0,0) scale(1);} 50%{ transform: translate(28px,-24px) scale(1.08);} }
+    .content { position: relative; z-index: 2; width: min(1180px, 94vw); padding: 2rem 2.2rem 2.8rem; }
+    .reveal { opacity: 0; transform: translateY(18px); }
+    .nav-controls {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 100;
+      display: flex; align-items: center; gap: 14px; padding: 10px 18px;
+      border-radius: 999px; background: rgba(5,8,20,.72); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(12px);
+    }
+    .nav-btn {
+      width: 38px; height: 38px; border-radius: 999px; border: none; cursor: pointer;
+      background: rgba(255,255,255,.08); color: white; font-size: 18px;
+    }
+    .slide-dots { display: flex; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; background: rgba(255,255,255,.18); cursor: pointer; }
+    .dot.active { background: #38bdf8; transform: scale(1.2); }
+    .slide-counter { min-width: 52px; text-align: center; color: #cbd5e1; font-size: 14px; }
+    .glass, .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.10); border-radius: 22px; box-shadow: 0 18px 46px rgba(0,0,0,.25);
+    }
+    .chip {
+      display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 999px;
+      border: 1px solid rgba(56,189,248,.22); background: rgba(56,189,248,.12); color: #d8f0ff;
+      font-size: 13px; font-weight: 600;
+    }
+    .title-small { letter-spacing: .22em; text-transform: uppercase; font-size: 13px; color: #7dd3fc; }
+    .arch-grid, .triple, .quad, .compare { display: grid; gap: 18px; }
+    .arch-grid { grid-template-columns: 1.2fr 1fr 1fr 1fr; }
+    .triple { grid-template-columns: repeat(3, 1fr); }
+    .quad { grid-template-columns: repeat(4, 1fr); }
+    .compare { grid-template-columns: repeat(3, 1fr); }
+    .two-col { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; }
+    .service-pair { display: grid; gap: 10px; }
+    .bars { display: grid; gap: 12px; }
+    .bar-row { display: grid; grid-template-columns: 130px 1fr 60px; gap: 12px; align-items: center; }
+    .bar-track { height: 16px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg,#38bdf8,#22c55e); }
+    .timeline { display: grid; grid-template-columns: 24px 1fr; gap: 12px 16px; align-items: start; }
+    .dotline { width: 14px; height: 14px; border-radius: 999px; background: #38bdf8; box-shadow: 0 0 0 6px rgba(56,189,248,.14); margin: 7px auto 0; }
+    .line { width: 2px; min-height: 54px; margin: 0 auto; background: linear-gradient(180deg,#38bdf8,#22c55e); }
+    .big-stat { font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 800; line-height: 1; }
+    code { color: #d8f0ff; font-size: .95em; }
+    ul { margin: 0; }
+    li { line-height: 1.55; }
+    .simple-table {
+      width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 18px; border: 1px solid rgba(255,255,255,.10);
+    }
+    .simple-table th, .simple-table td { padding: 14px 16px; text-align: left; }
+    .simple-table th { background: rgba(255,255,255,.08); color: #e0f2fe; font-size: 14px; }
+    .simple-table td { background: rgba(255,255,255,.04); border-top: 1px solid rgba(255,255,255,.06); color: #dbe4ff; }
+    .muted { color: #94a3b8; }
+    @media (max-width: 920px) {
+      .arch-grid, .triple, .quad, .compare, .two-col { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide active" data-slide="1">
+      <div class="gradient-mesh">
+        <div class="blob" style="width:320px;height:320px;top:-70px;left:-40px;background:rgba(56,189,248,.18)"></div>
+        <div class="blob" style="width:290px;height:290px;top:40px;right:10px;background:rgba(34,197,94,.14)"></div>
+        <div class="blob" style="width:220px;height:220px;bottom:-10px;left:42%;background:rgba(245,158,11,.13)"></div>
+      </div>
+      <div class="content text-center">
+        <div class="reveal mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-[28px] border border-white/10 bg-white/6 text-6xl">☁️</div>
+        <div class="reveal chip mx-auto mb-5">Cloud Computing Technologies • Project 3 – API Gateway</div>
+        <h1 class="reveal font-display text-[clamp(2.8rem,6vw,5rem)] font-black tracking-tight">StreamVault</h1>
+        <p class="reveal mx-auto mt-4 max-w-4xl text-[clamp(1rem,2vw,1.35rem)] text-indigo-100/90">API Gateway with Microservices</p>
+        <p class="reveal mx-auto mt-3 max-w-4xl text-[1.05rem] leading-7 text-slate-300">Theory, system structure, implementation choices, demo scenarios</p>
+        <div class="reveal mt-8 flex flex-wrap items-center justify-center gap-3">
+          <span class="chip">Nginx</span>
+          <span class="chip">FastAPI</span>
+          <span class="chip">Docker Compose</span>
+          <span class="chip">JWT</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="2">
+      <div class="content">
+        <div class="title-small reveal">Introduction</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Introduction</h2>
+        <div class="two-col mt-8">
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Why this project exists</h3>
+            <p class="mt-4 text-[1.03rem] leading-7 text-text-secondary">The project is built around one practical question from microservice architectures: how can cross-cutting concerns such as authentication, routing, TLS, and rate limiting be handled without duplicating the same logic inside every service?</p>
+            <p class="mt-4 text-[1.03rem] leading-7 text-text-secondary">The answer explored here is the API Gateway pattern, where a single entry point stands in front of the services and handles shared infrastructure responsibilities before business logic is executed.</p>
+          </div>
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">What StreamVault represents</h3>
+            <p class="mt-4 text-[1.03rem] leading-7 text-text-secondary">StreamVault is a simplified streaming platform with three functional areas: authentication, catalog access, and streaming metadata. It is intentionally small, but realistic enough to demonstrate load balancing, fault tolerance, and security in a clear way.</p>
+            <div class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5">
+              <div class="font-semibold text-sky-200">Main goal</div>
+              <div class="mt-2 text-slate-200">Not just to build endpoints, but to show non-functional properties working as part of the architecture.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="3">
+      <div class="content">
+        <div class="title-small reveal">System Architecture</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Overview</h2>
+        <div class="arch-grid mt-8">
+          <div class="card reveal p-6">
+            <div class="text-sm uppercase tracking-[0.2em] text-sky-300">Client side</div>
+            <div class="mt-3 text-2xl font-bold">Client / Postman</div>
+            <p class="mt-3 text-text-secondary">The client does not know internal service addresses. Every request goes to one visible gateway endpoint over HTTPS.</p>
+            <div class="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200">Public ports: <strong>80</strong> and <strong>443</strong></div>
+          </div>
+          <div class="card reveal p-6">
+            <div class="text-sm uppercase tracking-[0.2em] text-sky-300">Gateway</div>
+            <div class="mt-3 text-2xl font-bold">Nginx</div>
+            <ul class="mt-3 ml-5 space-y-2 text-text-secondary">
+              <li>Path-based routing</li>
+              <li>TLS termination</li>
+              <li>Rate limiting</li>
+              <li>Failover and retries</li>
+            </ul>
+          </div>
+          <div class="service-pair reveal">
+            <div class="card p-5"><div class="text-sm uppercase tracking-[0.2em] text-sky-300">Auth service</div><div class="mt-2 text-xl font-bold">auth-1 / auth-2</div><p class="mt-2 text-sm text-text-secondary">Login, JWT token issuance, aggregated health check.</p></div>
+            <div class="card p-5"><div class="text-sm uppercase tracking-[0.2em] text-sky-300">Catalog service</div><div class="mt-2 text-xl font-bold">catalog-1 / catalog-2</div><p class="mt-2 text-sm text-text-secondary">Protected catalog responses, token verification.</p></div>
+          </div>
+          <div class="service-pair reveal">
+            <div class="card p-5"><div class="text-sm uppercase tracking-[0.2em] text-sky-300">Stream service</div><div class="mt-2 text-xl font-bold">stream-1 / stream-2</div><p class="mt-2 text-sm text-text-secondary">Protected streaming session metadata.</p></div>
+            <div class="card p-5"><div class="text-sm uppercase tracking-[0.2em] text-sky-300">Docker network</div><div class="mt-2 text-xl font-bold">streamvault-net</div><p class="mt-2 text-sm text-text-secondary">Shared internal bridge network for communication and isolation.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="4">
+      <div class="content">
+        <div class="title-small reveal">System Architecture</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Technology Stack</h2>
+        <div class="reveal mt-8">
+          <table class="simple-table">
+            <thead>
+              <tr><th>Component</th><th>Technology</th><th>Role in the system</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>API Gateway</td><td>Nginx 1.27 (Alpine)</td><td>Reverse proxy, routing, TLS, rate limiting, retries</td></tr>
+              <tr><td>Backend services</td><td>Python 3.11, FastAPI, Uvicorn</td><td>Auth, catalog, and stream business endpoints</td></tr>
+              <tr><td>Authentication</td><td>PyJWT (HS256), Bearer tokens</td><td>JWT creation and validation</td></tr>
+              <tr><td>Containerisation</td><td>Docker, Docker Compose v2</td><td>Reproducible multi-container deployment</td></tr>
+              <tr><td>TLS certificate</td><td>Self-signed via OpenSSL (RSA 2048)</td><td>Encrypted HTTPS communication for demo</td></tr>
+              <tr><td>Secret management</td><td>.env file</td><td>Stores JWT secret outside source code</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="triple mt-7">
+          <div class="card reveal p-5"><strong>Why Nginx?</strong><div class="mt-2 text-sm text-text-secondary">Lightweight, well documented, and all required features are available in the open-source version.</div></div>
+          <div class="card reveal p-5"><strong>Why FastAPI?</strong><div class="mt-2 text-sm text-text-secondary">Simple to implement small HTTP services clearly and consistently in Python.</div></div>
+          <div class="card reveal p-5"><strong>Why Docker?</strong><div class="mt-2 text-sm text-text-secondary">One command can build and run the entire distributed system in a repeatable way.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="5">
+      <div class="content">
+        <div class="title-small reveal">System Architecture</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Request Flow</h2>
+        <div class="quad mt-8">
+          <div class="card reveal p-5"><div class="font-semibold text-sky-200">1. Login request</div><p class="mt-3 text-sm leading-6 text-text-secondary">The client sends <code>POST /auth/login</code>. Nginx applies the login rate limit and forwards the request to one auth instance.</p></div>
+          <div class="card reveal p-5"><div class="font-semibold text-sky-200">2. Token creation</div><p class="mt-3 text-sm leading-6 text-text-secondary">The auth service validates credentials and returns a JWT token signed with the shared secret.</p></div>
+          <div class="card reveal p-5"><div class="font-semibold text-sky-200">3. Protected request</div><p class="mt-3 text-sm leading-6 text-text-secondary">The client uses <code>Authorization: Bearer ...</code> for <code>/catalog/</code> and <code>/stream/</code> routes.</p></div>
+          <div class="card reveal p-5"><div class="font-semibold text-sky-200">4. Validation and response</div><p class="mt-3 text-sm leading-6 text-text-secondary">Nginx checks header presence, forwards to the correct upstream, and the selected service validates signature and expiration before returning data.</p></div>
+        </div>
+        <div class="triple mt-8">
+          <div class="card reveal p-5"><strong>/auth/login</strong><div class="mt-2 text-sm text-text-secondary">Issues the token after credential validation.</div></div>
+          <div class="card reveal p-5"><strong>/catalog/tracks</strong><div class="mt-2 text-sm text-text-secondary">Protected endpoint with JWT verification inside catalog service.</div></div>
+          <div class="card reveal p-5"><strong>/stream/{content_id}</strong><div class="mt-2 text-sm text-text-secondary">Protected endpoint returning mock stream session information.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="6">
+      <div class="content">
+        <div class="title-small reveal">System Architecture</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Docker Network Isolation</h2>
+        <div class="two-col mt-8">
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">What isolation means here</h3>
+            <p class="mt-4 text-[1.03rem] leading-7 text-text-secondary">All containers are connected to a single bridge network called <code>streamvault-net</code>. The microservices listen internally on port 8000, but those ports are not published to the host machine.</p>
+            <p class="mt-4 text-[1.03rem] leading-7 text-text-secondary">Only the Nginx container exposes ports 80 and 443, so the client has no direct path to auth, catalog, or stream services.</p>
+          </div>
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Why it matters</h3>
+            <ul class="mt-4 ml-5 space-y-3 text-text-secondary">
+              <li>Clients cannot bypass the gateway even locally.</li>
+              <li>Security policies are enforced at the intended entry point.</li>
+              <li>Service discovery can use container names instead of fixed IP addresses.</li>
+              <li>Architecture remains cleaner because public and internal traffic are separated.</li>
+            </ul>
+            <div class="mt-6 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-5 text-sm text-slate-200">Inside Docker, Nginx can resolve names like <code>catalog-1:8000</code> through Docker’s internal DNS.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="7">
+      <div class="content">
+        <div class="title-small reveal">Non-Functional Properties</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Load Balancing and Fault Tolerance</h2>
+        <div class="two-col mt-8">
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Load balancing</h3>
+            <p class="mt-4 text-text-secondary">Nginx uses round-robin balancing in its upstream groups. Because each service has two replicas, requests are distributed across instances instead of being sent to only one container.</p>
+            <div class="bars mt-6">
+              <div class="bar-row"><div>Request 1</div><div class="bar-track"><div class="bar-fill" style="width:65%"></div></div><div>catalog-1</div></div>
+              <div class="bar-row"><div>Request 2</div><div class="bar-track"><div class="bar-fill" style="width:88%"></div></div><div>catalog-2</div></div>
+              <div class="bar-row"><div>Request 3</div><div class="bar-track"><div class="bar-fill" style="width:65%"></div></div><div>catalog-1</div></div>
+            </div>
+            <p class="mt-5 text-sm text-slate-300">The <code>served_by</code> field in service responses makes the balancing visible during testing.</p>
+          </div>
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Fault tolerance</h3>
+            <p class="mt-4 text-text-secondary">If one instance stops responding, Nginx can fail over to the other one using <code>proxy_next_upstream</code>, while passive health settings such as <code>max_fails</code> and <code>fail_timeout</code> mark failing instances as temporarily unavailable.</p>
+            <ul class="mt-5 ml-5 space-y-3 text-text-secondary">
+              <li>One replica can fail without making the whole service unavailable.</li>
+              <li>Auth is also duplicated, so it is no longer a single point of failure.</li>
+              <li><code>restart: unless-stopped</code> helps Docker recover containers after crashes.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="8">
+      <div class="content">
+        <div class="title-small reveal">Non-Functional Properties</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Security</h2>
+        <div class="triple mt-8">
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Transport security</h3>
+            <p class="mt-3 text-text-secondary">Nginx terminates TLS on port 443. Port 80 only redirects to HTTPS, so traffic is encrypted in transit. The certificate is self-signed for demo purposes.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Gateway-level check</h3>
+            <p class="mt-3 text-text-secondary">Before forwarding protected requests, Nginx checks whether the Authorization header is present. If it is missing, the gateway returns 401 directly.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Service-level check</h3>
+            <p class="mt-3 text-text-secondary">Even after the gateway check, the microservice still validates the JWT signature, expiration, and <code>sub</code> claim. This is the real trust boundary.</p>
+          </div>
+        </div>
+        <div class="triple mt-6">
+          <div class="card reveal p-6"><h3 class="text-xl font-bold">Rate limiting</h3><p class="mt-3 text-text-secondary">Login is limited to 5 requests per minute per IP. General API traffic is limited to 30 requests per minute.</p></div>
+          <div class="card reveal p-6"><h3 class="text-xl font-bold">Secret management</h3><p class="mt-3 text-text-secondary">The JWT secret is stored in a <code>.env</code> file excluded from version control and required at service startup.</p></div>
+          <div class="card reveal p-6"><h3 class="text-xl font-bold">Layered model</h3><p class="mt-3 text-text-secondary">Security is not based on one mechanism. It combines TLS, gateway filtering, service validation, rate limiting, and internal network isolation.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="9">
+      <div class="content">
+        <div class="title-small reveal">Implementation Details</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Services and Project Structure</h2>
+        <div class="two-col mt-8">
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Services</h3>
+            <ul class="mt-4 ml-5 space-y-3 text-text-secondary">
+              <li><strong>Auth service:</strong> reads configuration, validates credentials, creates JWT tokens, exposes <code>/internal/health</code>, and aggregates <code>/health</code>.</li>
+              <li><strong>Catalog service:</strong> validates JWT and returns protected catalog items.</li>
+              <li><strong>Stream service:</strong> validates JWT and returns mock stream session data.</li>
+              <li>All services are standalone FastAPI applications with the same general structure.</li>
+            </ul>
+          </div>
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Project structure</h3>
+            <ul class="mt-4 ml-5 space-y-3 text-text-secondary">
+              <li><code>docker-compose.yml</code> – containers, network, restart policy.</li>
+              <li><code>nginx/nginx.conf</code> – routing, TLS, rate limits, retries, upstreams.</li>
+              <li><code>auth-service/</code>, <code>catalog-service/</code>, <code>stream-service/</code> – application code, requirements, Dockerfile.</li>
+              <li><code>.env</code> – runtime secrets and settings.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card reveal mt-7 p-6">
+          <div class="font-semibold text-sky-200">Running the system</div>
+          <div class="mt-3 rounded-2xl border border-white/10 bg-slate-950/40 p-4 font-mono text-sm text-sky-100">docker compose up --build -d</div>
+          <div class="mt-3 text-sm text-slate-300">This command builds service images and starts seven containers: one gateway plus two instances of each backend service.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="10">
+      <div class="content">
+        <div class="title-small reveal">Implementation Details</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Health Check Logic</h2>
+        <div class="two-col mt-8">
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Per-service health</h3>
+            <p class="mt-4 text-text-secondary">Each service exposes <code>/internal/health</code>. This endpoint reports the health of one specific service instance and is intended for internal monitoring.</p>
+            <div class="timeline mt-6">
+              <div class="dotline"></div><div class="rounded-2xl border border-white/10 bg-white/5 p-4">Gateway forwards <code>GET /health</code> to an auth instance.</div>
+              <div class="line"></div><div></div>
+              <div class="dotline"></div><div class="rounded-2xl border border-white/10 bg-white/5 p-4">Auth service sends internal HTTP requests to all service instances.</div>
+              <div class="line"></div><div></div>
+              <div class="dotline"></div><div class="rounded-2xl border border-white/10 bg-white/5 p-4">Results are aggregated into one response with overall system status.</div>
+            </div>
+          </div>
+          <div class="card reveal p-7">
+            <h3 class="text-2xl font-bold">Why this is useful</h3>
+            <ul class="mt-4 ml-5 space-y-3 text-text-secondary">
+              <li>One endpoint shows the health of the entire system.</li>
+              <li>It clearly distinguishes between <strong>healthy</strong> and <strong>degraded</strong> platform states.</li>
+              <li>It is simple enough for a demo, but still reflects a real architectural idea: aggregate system health separately from business endpoints.</li>
+            </ul>
+            <div class="mt-6 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-5 text-sm text-slate-200">In a larger production system, this aggregation logic could be moved to a dedicated monitoring component instead of the auth service.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="11">
+      <div class="content">
+        <div class="title-small reveal">Comparison with Alternative Approaches</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Comparison with Alternative Approaches</h2>
+        <div class="compare mt-8">
+          <div class="card reveal p-6">
+            <h3 class="text-2xl font-bold">Direct client-to-service</h3>
+            <p class="mt-4 text-text-secondary">Clients would need to know every address and port. Authentication, TLS, and rate limiting would have to be repeated across services, and scaling would be harder to coordinate.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-2xl font-bold">Service mesh</h3>
+            <p class="mt-4 text-text-secondary">A service mesh can control east-west traffic, mutual TLS, tracing, and advanced policies, but it introduces much more operational complexity and is too heavy for a system of this scale.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-2xl font-bold">Why Nginx</h3>
+            <p class="mt-4 text-text-secondary">Nginx fits the project because it is lightweight, mature, and already includes upstream routing, rate limiting, and TLS termination without extra plugins or management layers.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="12">
+      <div class="content">
+        <div class="title-small reveal">Demo Scenarios</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2rem,4vw,3rem)] font-bold">Demo Scenarios</h2>
+        <div class="triple mt-8">
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">HTTPS and redirect</h3>
+            <p class="mt-3 text-text-secondary">A request to <code>http://localhost/health</code> is redirected with 301 to <code>https://localhost/health</code>, showing that encrypted transport is enforced.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Authentication flow</h3>
+            <p class="mt-3 text-text-secondary">A correct <code>POST /auth/login</code> returns a JWT token. Wrong credentials return 401 Unauthorized. The response also shows which auth instance served the request.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Security cases</h3>
+            <p class="mt-3 text-text-secondary">No Authorization header returns 401 from the gateway. A forged token returns 401 from the service. A valid token returns 200 with protected data.</p>
+          </div>
+        </div>
+        <div class="triple mt-6">
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Load balancing</h3>
+            <p class="mt-3 text-text-secondary">Repeated calls to <code>/catalog/tracks</code> alternate the <code>served_by</code> value between <code>catalog-1</code> and <code>catalog-2</code>.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Fault tolerance</h3>
+            <p class="mt-3 text-text-secondary">After stopping one replica, requests still succeed through the remaining instance. The service remains available while overall health becomes degraded.</p>
+          </div>
+          <div class="card reveal p-6">
+            <h3 class="text-xl font-bold">Rate limiting</h3>
+            <p class="mt-3 text-text-secondary">Rapid repeated login requests exceed the configured threshold and return 429 Too Many Requests after the first allowed attempts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" data-slide="13">
+      <div class="gradient-mesh">
+        <div class="blob" style="width:320px;height:320px;top:-70px;right:-10px;background:rgba(56,189,248,.18)"></div>
+        <div class="blob" style="width:250px;height:250px;bottom:-10px;left:8%;background:rgba(34,197,94,.15)"></div>
+        <div class="blob" style="width:220px;height:220px;bottom:70px;right:25%;background:rgba(245,158,11,.13)"></div>
+      </div>
+      <div class="content text-center">
+        <div class="title-small reveal">Conclusion</div>
+        <h2 class="reveal mt-2 font-display text-[clamp(2.4rem,5vw,4.1rem)] font-bold">Conclusion</h2>
+        <div class="reveal mx-auto mt-8 max-w-5xl rounded-[28px] border border-white/10 bg-white/6 p-8 text-left text-[1.12rem] leading-8 text-slate-100 shadow-2xl">
+          StreamVault shows that the API Gateway pattern is a practical way to centralize cross-cutting concerns in a microservice architecture. With Nginx as the entry point and small replicated FastAPI services behind it, the system demonstrates load balancing, fault tolerance, and layered security with relatively low operational complexity.
+        </div>
+        <div class="triple mt-8">
+          <div class="card reveal p-5"><div class="big-stat text-sky-200">1</div><div class="mt-2 text-sm uppercase tracking-[0.18em] text-slate-300">Public entry point</div></div>
+          <div class="card reveal p-5"><div class="big-stat text-emerald-200">6</div><div class="mt-2 text-sm uppercase tracking-[0.18em] text-slate-300">Backend instances</div></div>
+          <div class="card reveal p-5"><div class="big-stat text-amber-200">3</div><div class="mt-2 text-sm uppercase tracking-[0.18em] text-slate-300">Main properties shown</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="nav-controls">
+    <button class="nav-btn" onclick="changeSlide(-1)">‹</button>
+    <div class="slide-dots" id="dots"></div>
+    <button class="nav-btn" onclick="changeSlide(1)">›</button>
+    <span class="slide-counter" id="counter">1 / 13</span>
+  </div>
+
+  <script>
+    let current = 1;
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    const dotsContainer = document.getElementById('dots');
+    const counter = document.getElementById('counter');
+    for (let i = 1; i <= total; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (i === 1 ? ' active' : '');
+      dot.onclick = () => goToSlide(i);
+      dotsContainer.appendChild(dot);
+    }
+    function animateSlide(slide) {
+      slide.querySelectorAll('.reveal').forEach((el, i) => {
+        el.style.transition = 'none';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(18px)';
+        void el.offsetHeight;
+        const delay = i * 0.08;
+        el.style.transition = `opacity .42s ease ${delay}s, transform .42s ease ${delay}s`;
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      });
+    }
+    function updateNav() {
+      document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === current));
+      counter.textContent = `${current} / ${total}`;
+    }
+    function goToSlide(n) {
+      document.querySelector('.slide.active')?.classList.remove('active');
+      const next = document.querySelector(`.slide[data-slide="${n}"]`);
+      if (next) {
+        next.classList.add('active');
+        current = n;
+        updateNav();
+        animateSlide(next);
+      }
+    }
+    function changeSlide(dir) {
+      let next = current + dir;
+      if (next < 1) next = total;
+      if (next > total) next = 1;
+      goToSlide(next);
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); }
+    });
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+    document.addEventListener('touchend', e => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1);
+    });
+    animateSlide(document.querySelector('.slide.active'));
+  </script>
+</body>
+</html>
